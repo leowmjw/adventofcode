@@ -6,6 +6,7 @@ require (
 	github.com/bitfield/script v0.24.1
 	github.com/davecgh/go-spew v1.1.1
 	github.com/emirpasic/gods v1.18.1
+	github.com/sourcegraph/conc v0.3.0
 )
 
 require (
