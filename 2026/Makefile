@@ -1,3 +1,3 @@
 run:
-	@cd day01 && go run *.go
+	@cd day02 && go run *.go
 
