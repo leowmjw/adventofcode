@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"iter"
 	"os"
+	"slices"
+	"sort"
+	"strings"
 )
 
 func HardCodedPattern() {
@@ -151,31 +154,7 @@ func StreamingProgramStatefulPattern(fileName string) {
 	}
 }
 
-func TransformProgramStatefulPattern(fileName string) {
-
-	// Stream files into callback ..
-	f, err := os.Open(fileName)
-	if err != nil {
-		panic(err)
-	}
-	scanner := bufio.NewScanner(f)
-
-	for scanner.Scan() {
-		initialProgram := scanner.Text()
-		// for each type in this order; repeat as many in reverse order
-		// reversedPattern = "r","v","b","g","y","o
-		// Test cases:
-		// So, the program rybryb could be rearranged into rrbbyy, giving a total distance of 32.
-		// The program vrvbvg could be rearranged into rvvvbg, a total distance of 33.
-		// The program groovyyoyo could be rearranged for a total distance of 55.
-		// The program roygbvroygbvroygbv could be rearranged for a total distance of 103.
-		// Count each type and just redo the same number; and combine it back togetehr ..
-		HardCodedProgramStatefulPattern(initialProgram)
-	}
-}
-
-func main() {
-	fmt.Println("Day02!!")
+func Part1() {
 	//HardCodedPattern()
 	//HardCodedProgramDynPattern("obbvb")
 	//HardCodedProgramStatefulPattern("obbvb")
@@ -187,5 +166,92 @@ func main() {
 	//StreamingProgramStatefulPattern("test.txt")
 	// Full data
 	StreamingProgramStatefulPattern("input.txt")
+}
 
+func reOrderProgram(initialProgram string) string {
+	// for each type in this order; repeat as many in reverse order
+	// reversedPattern = "r","v","b","g","y","o"
+
+	// DEBUG
+	//fmt.Println("ORIGINAL: ", initialProgram)
+
+	// Test cases:
+	// So, the program rybryb could be rearranged into rrbbyy, giving a total distance of 32.
+	// The program vrvbvg could be rearranged into rvvvbg, a total distance of 33.
+	// The program groovyyoyo could be rearranged for a total distance of 55.
+	// The program roygbvroygbvroygbv could be rearranged for a total distance of 103.
+	// Count each type and just redo the same number; and combine it back togetehr ..
+	c := strings.Split(initialProgram, "")
+	sort.Strings(c)
+
+	// DEBUG
+	//fmt.Println("GROUPED: ", c)
+
+	reOrderedProgram := make([][]string, len(c))
+	for _, v := range c {
+		switch v {
+		case "r":
+			reOrderedProgram[0] = append(reOrderedProgram[0], "r")
+		case "v":
+			reOrderedProgram[1] = append(reOrderedProgram[1], "v")
+		case "b":
+			reOrderedProgram[2] = append(reOrderedProgram[2], "b")
+		case "g":
+			reOrderedProgram[3] = append(reOrderedProgram[3], "g")
+		case "y":
+			reOrderedProgram[4] = append(reOrderedProgram[4], "y")
+		case "o":
+			reOrderedProgram[5] = append(reOrderedProgram[5], "o")
+		default:
+			panic(v)
+		}
+	}
+	// DEBUG
+	//fmt.Println("REORDERED: ", newProgram)
+	return strings.Join(slices.Concat(reOrderedProgram...), "")
+}
+
+func TransformProgramStatefulPattern(fileName string) {
+
+	// Stream files into callback ..
+	f, err := os.Open(fileName)
+	if err != nil {
+		panic(err)
+	}
+	scanner := bufio.NewScanner(f)
+
+	for scanner.Scan() {
+		initialProgram := scanner.Text()
+		program := reOrderProgram(initialProgram)
+		// DEBUG
+		fmt.Println("NEW: ", program)
+		HardCodedProgramStatefulPattern(program)
+	}
+}
+
+func Part2() {
+	// Single test case
+	//program := reOrderProgram("rybryb")
+	// DEBUG
+	//fmt.Println(program)
+	//HardCodedProgramStatefulPattern(program)
+
+	// Test samples
+	//for _, v := range []string{"rybryb", "vrvbvg", "groovyyoyo", "roygbvroygbvroygbv"} {
+	//	program := reOrderProgram(v)
+	//	// DEBUG
+	//	//fmt.Println("NEW: ", program)
+	//	HardCodedProgramStatefulPattern(program)
+	//}
+
+	// Test smaller input
+	//TransformProgramStatefulPattern("test.txt")
+	// Final input
+	TransformProgramStatefulPattern("input.txt")
+
+}
+func main() {
+	fmt.Println("Day02!!")
+	//Part1()
+	Part2()
 }
