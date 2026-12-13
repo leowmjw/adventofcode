@@ -1,9 +1,14 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"io"
 	"iter"
+	"log"
 	"math/bits"
+	"os"
+	"strings"
 )
 
 type TreeGrid struct {
@@ -30,9 +35,9 @@ func (g *TreeGrid) Set(x, y int, exists bool) {
 	word, bit := idx/64, uint(idx%64)
 
 	if exists {
-		g.bits[word] |= (1 << bit)
+		g.bits[word] |= 1 << bit
 	} else {
-		g.bits[word] &^= (1 << bit)
+		g.bits[word] &^= 1 << bit
 	}
 }
 
@@ -86,29 +91,47 @@ func (g *TreeGrid) All() iter.Seq2[int, int] {
 }
 
 func (g *TreeGrid) HasSquaresOfSize(size int) {
+
+	// Identify all points that are potential top left as 'tree'
 	// Current position if + offset size > width / height then it is not top left
-	for i := range g.height {
-		for j := range g.width {
+	numSquares := 0
+	for i := range size {
+		for j := range size {
+			// Check if
+			// DEBUG
+			//fmt.Println("Check at: x:", i, "y:", j)
 			if g.HasTree(i, j) {
-				// Assume it is topLeft
-				// If any not match then  ignore + continue
-				if i+size > g.height {
-					fmt.Println("IGNORE is not top left")
-					continue
+				// DEBUG
+				//fmt.Println("Found at:", i, "y:", j)
+				for z := 1; z < size; z++ {
+					// DEBUG
+					//fmt.Println("Combo:", i, "z:", z)
+					// Assume it is topLeft
+					// If any not match then  ignore + continue
+					//if i+z > size+1 {
+					//	fmt.Println("IGNORE is not bottom left")
+					//	continue
+					//}
+					//if j+z > size+1 {
+					//	fmt.Println("IGNORE is not top right")
+					//	continue
+					//}
+
+					// If in here it menas top left is a 'Tree'; all other 3 points need to agree
+					if g.HasTree(i, j+z) && g.HasTree(i+z, j) && g.HasTree(i+z, j+z) {
+						// OK got here .. now can check the other 3 points ..
+						//fmt.Println("TOPLEFT: ", i, ",", j)
+						//fmt.Println("TOPRIGHT: x:", i, " y:", j+z, " ", g.HasTree(i, j+z))
+						//fmt.Println("BOTTOMLEFT: x:", i+z, " y:", j, " ", g.HasTree(i+z, j))
+						//fmt.Println("BOTTOMRIGHT: x:", i+z, " y:", j+z, " ", g.HasTree(i+z, j+z))
+						//fmt.Println("FOUND SQUARE!!!")
+						numSquares++
+					}
 				}
-				if j+size > g.width {
-					fmt.Println("IGNORE is not top right")
-					continue
-				}
-				// OK got here .. now can check the other 3 points ..
-				fmt.Println("TOPLEFT: ", i, ",", j)
-				fmt.Println("TOPRIGHT: ", g.HasTree(i, j+size))
-				fmt.Println("BOTTOMLEFT: ", g.HasTree(i+size, j))
-				fmt.Println("BOTTOMRIGHT: ", g.HasTree(i+size, j+size))
 			}
 		}
 	}
-
+	fmt.Println("NO SQ:", numSquares)
 }
 
 func SetupTestCaseOne() *TreeGrid {
@@ -121,6 +144,10 @@ func SetupTestCaseOne() *TreeGrid {
 		.#.#.
 		.##.#
 	*/
+	//  (1,2)
+	//  (1,4)
+	//  (4,1)
+	//  (4,4)
 
 	tree := NewTreeGrid(5, 5)
 	// Row 0
@@ -164,58 +191,218 @@ func SetupTestCaseOne() *TreeGrid {
 		}
 		fmt.Println()
 	}
-	//noRow := 5
-	//noCol := 5
-	//fmt.Println("ROWS: ", noRow, " COLS: ", noCol)
-	//// Always same; real data is n = 141 ..
-	//sparseGrid := make([]string, noRow)
-	////for i := range sparseGrid {
-	////	// read the next row
-	////	// burst it into chars ...
-	////	// if has the # ASCII; just put the index with a ','
-	////	sparseGrid[i] = make([]int, noCol)
-	////
-	////}
-	//// Row will have list of column with trees
-	//sparseGrid[0] = "#0 #2 #3 #4"
-	//sparseGrid[1] = "#1 #2 #4"
-	//sparseGrid[2] = "#0 #1 #3 #4"
-	//sparseGrid[3] = "#1 #3"
-	//sparseGrid[4] = "#1 #2 #4"
-	//
-	//// Expand from 2x2 till noCol; all matched concurrently ..
-	//// GRID (ALL MUST MATCH!!):
-	//// Start indexRow, Start indexCol
-	//// Start indexRow, Start indexCol + currentOffset
-	//// Start indexRow + currentOffset, Start indexCol
-	//// Start indexRow + currentOffset, Start indexCol + currentOffset
-	//// Just use string contains with pattern? #0 #11 #40
-	//numSquare := 0
-	//for offset := 1; offset <= noRow; offset++ {
-	//	for i := range noRow {
-	//		// Logic if topLeft, topRight, bottomLeft, bottomRight MATCH
-	//		// PRINT COMBO: numSquare++
-	//		topLeft := i
-	//		topRight := i + offset
-	//		bottomLeft := i
-	//		bottomRight := i + 1 + offset
-	//		strings.Contains(sparseGrid[i], "")
-	//	}
-	//}
-	//
+	// DEBUG
 	//fmt.Println("NUM SQ:", numSquare)
 	return tree
 }
 
-func FindSquaresBySize(size int) {
+func FindSquaresBySize(size int, tree *TreeGrid) {
 	// for i, j
 	// if top left is not tree then skip ..
-	tree := SetupTestCaseOne()
 	tree.HasSquaresOfSize(size)
 }
 
+func CheckFindSquaresBySizeSamples() {
+	// Read multiline examples as stream ..
+	ex1 := `              
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+`
+	ex2 := `
+#...#
+.....
+.....
+.....
+#...#
+`
+	ex3 := `
+.#..#
+.....
+.....
+.#..#
+.....
+`
+	ex4 := `
+.....
+.....
+.##..
+.##..
+.....
+`
+	ex5 := `
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+`
+
+	// 2 SQ
+
+	ex6 := `
+#..#
+.##.
+.##.
+#..#
+`
+	ex7 := `
+#...#
+.....
+..#.#
+.....
+#.#.#
+`
+	ex8 := `
+#...#..
+.......
+..#...#
+.......
+#...#..
+.......
+..#...#
+`
+
+	ex9 := `
+.##..
+.##.#
+.....
+#.##.
+..##.
+`
+	// 5 SQ - (four small and one large)
+	ex10 := `
+#.#.#
+.....
+#.#.#
+.....
+#.#.#
+`
+
+	// This map contains 30 squares:
+	ex11 := `
+#####
+#####
+#####
+#####
+#####
+`
+
+	for _, sample := range []string{
+		ex1, ex2, ex3, ex4, ex5, ex6, ex7,
+		ex8, ex9, ex10, ex11,
+	} {
+		numRow := 0
+		numCol := 0
+		maxRow := strings.Count(sample, "\n")
+		fmt.Println("MAX ROW: ", maxRow)
+		// if over allocated is ok??
+		tree := NewTreeGrid(maxRow, maxRow)
+
+		multi := strings.NewReader(sample)
+		s := bufio.NewScanner(multi)
+		for s.Scan() {
+			line := strings.TrimSpace(s.Text())
+			if len(line) == 0 {
+				fmt.Println("EMPTY LINE: Skip ..")
+				continue
+			}
+			fmt.Println(line)
+			if numCol == 0 {
+				numCol = len(strings.Split(line, ""))
+			}
+			// now add the data ...
+			for i, v := range strings.Split(line, "") {
+				exist := false
+				if strings.Contains(v, "#") {
+					exist = true
+				}
+				tree.Set(numRow, i, exist)
+			}
+			numRow++
+		}
+		// For completeness will show how many column + row; flag if not a SQ?
+		fmt.Println("COL: ", numCol, " ROW: ", numRow)
+		// DEBUG
+		//fmt.Println(tree)
+		tree.HasSquaresOfSize(numCol)
+		// Now analyze ..
+		fmt.Println("========================*****************************============")
+	}
+
+}
+
+func Part1() {
+
+	numRow := 0
+	numCol := 0
+
+	// Now read sample input of the real thing ..10x10?
+	// so even if not fully square will ignore when readin gin the data?
+	f, err := os.Open("input.txt")
+	if err != nil {
+		log.Fatal(err)
+		return
+	}
+	defer f.Close()
+
+	// Inefficeint but get it working first!!
+	// Better wsy if via fixed buffer - https://hyr.mn/counting-flowers-on-the-wall
+	readBytes, rerr := io.ReadAll(f)
+	if rerr != nil {
+		log.Fatal(rerr)
+		return
+	}
+	maxRow := strings.Count(string(readBytes), "\n")
+	fmt.Println("MAX ROW: ", maxRow)
+	// if over allocated is ok??
+	tree := NewTreeGrid(maxRow, maxRow)
+
+	// Reset so can read adgain
+	if _, skerr := f.Seek(0, io.SeekStart); skerr != nil {
+		log.Fatal(skerr)
+		return
+	}
+	s := bufio.NewScanner(f)
+	for s.Scan() {
+		line := strings.TrimSpace(s.Text())
+		if len(line) == 0 {
+			fmt.Println("EMPTY LINE: Skip ..")
+			continue
+		}
+		fmt.Println(line)
+		if numCol == 0 {
+			numCol = len(strings.Split(line, ""))
+		}
+		// now add the data ...
+		for i, v := range strings.Split(line, "") {
+			exist := false
+			if strings.Contains(v, "#") {
+				exist = true
+			}
+			tree.Set(numRow, i, exist)
+		}
+		numRow++
+	}
+	// For completeness will show how many column + row; flag if not a SQ?
+	fmt.Println("COL: ", numCol, " ROW: ", numRow)
+	// DEBUG
+	//fmt.Println(tree)
+	tree.HasSquaresOfSize(numCol)
+	// Now analyze ..
+	fmt.Println("========================*****************************============")
+
+}
 func main() {
 	fmt.Println("Day 03!!")
 	//SetupTestCaseOne()
-	FindSquaresBySize(3)
+
+	// Hardcoded ..
+	//tree := SetupTestCaseOne()
+	//FindSquaresBySize(5, tree)
+
+	//CheckFindSquaresBySizeSamples()
+	Part1()
 }
